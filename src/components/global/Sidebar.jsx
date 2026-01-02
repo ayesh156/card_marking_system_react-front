@@ -295,11 +295,15 @@ const Sidebar = ({ userEmail }) => {
                                                     .toLowerCase()}`; // Convert to lowercase
 
                                             // Display logic: convert "grade1b" to "Grade 1 - B" or "grade 1a 2026" to "Grade 1 - A 2026"
+                                            // Also handle "Grade 11 2025" (no letter suffix)
                                             let displayGrade = grade;
                                             const matchWithYear = grade.match(/^grade\s*(\d+)[\s-]*([a-z])\s*(\d{4})$/i);
                                             const match = grade.match(/^grade\s*(\d+)[\s-]*([a-z])$/i);
+                                            const matchYearOnly = grade.match(/^grade\s*(\d+)\s+(\d{4})$/i); // Match "Grade 11 2025"
                                             if (matchWithYear) {
                                                 displayGrade = `Grade ${matchWithYear[1]} - ${matchWithYear[2].toUpperCase()} ${matchWithYear[3]}`;
+                                            } else if (matchYearOnly) {
+                                                displayGrade = `Grade ${matchYearOnly[1]} ${matchYearOnly[2]}`; // "Grade 11 2025"
                                             } else if (match) {
                                                 displayGrade = `Grade ${match[1]} - ${match[2].toUpperCase()}`;
                                             }

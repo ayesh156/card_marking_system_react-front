@@ -34,6 +34,8 @@ const GradePage = () => {
     const [tuitionId, setTuitionId] = useState(""); // State to manage the TextField value
     const [userEmail, setUserEmail] = useState(Cookies.get("userEmail") || ""); // Selected class
     const [selectedChildren, setSelectedChildren] = useState([]); // IDs of selected children
+    const [isHistorical, setIsHistorical] = useState(false); // Flag for historical (read-only) data
+    const [dataYear, setDataYear] = useState(null); // Year of the data being displayed
 
 
     // Set the header title based on the location path name
@@ -52,8 +54,11 @@ const GradePage = () => {
         const categoryPrefix = pathName.charAt(0); // First letter (e.g., 's', 't', 'g', 'p')
         const gradesRaw = pathName.slice(1).replace(/-/g, ", "); // Extract grades and replace '-' with ', '
         
-        // Format grades for backend: "1a2026" -> "1a 2026", "1a" stays as "1a"
-        const grades = gradesRaw.replace(/(\d+[a-zA-Z])(\d{4})/g, '$1 $2');
+        // Format grades for backend: 
+        // "1a2026" -> "1a 2026" (with letter suffix)
+        // "112025" -> "11 2025" (without letter suffix - e.g., Grade 11)
+        let grades = gradesRaw.replace(/(\d+[a-zA-Z])(\d{4})/g, '$1 $2'); // Handle grades with letters like 1a2026
+        grades = grades.replace(/(\d+)(\d{4})$/g, '$1 $2'); // Handle grades without letters like 112025 -> 11 2025
 
         setGrade(grades); // Set the grade state
         // Set the category state
@@ -70,9 +75,12 @@ const GradePage = () => {
             } else {
                 // Format "1b" as "1 - B" (and also handle multiple grades like "1b, 2a")
                 // Also handle year suffix like "1a2026" -> "1 - A 2026"
-                const formattedGrades = gradesRaw.replace(/(\d+)\s*([a-zA-Z])(\d{4})?/g, (m, num, letter, year) => 
+                // Also handle grades without letter suffix like "11 2025" -> "11 2025"
+                let formattedGrades = gradesRaw.replace(/(\d+)\s*([a-zA-Z])(\d{4})?/g, (m, num, letter, year) => 
                     year ? `${num} - ${letter.toUpperCase()} ${year}` : `${num} - ${letter.toUpperCase()}`
                 );
+                // Handle grades without letter suffix (like Grade 11 2025/2026)
+                formattedGrades = formattedGrades.replace(/^(\d+)(\d{4})$/, '$1 $2');
                 setGradeTitle(`Grade ${formattedGrades} ${categoryName}`);
             }
         } else {
@@ -94,6 +102,10 @@ const GradePage = () => {
         };
 
         const response = await axiosClient.post('/fetch-student-data', requestData);
+
+        // Set historical data flags from response
+        setIsHistorical(response.data.isHistorical || false);
+        setDataYear(response.data.dataYear || new Date().getFullYear());
 
         if (!response.data.students) {
             setTuitionId(response.data.tuitionId || null);
@@ -136,6 +148,18 @@ const GradePage = () => {
         const storedClass = Cookies.get("selectedClass"); // Retrieve selectedClass from cookies
         setSelectedClass(storedClass || null); // Set it in state or default to null
     }, []);
+
+    // Update displayed date when dataYear changes (for historical grades)
+    useEffect(() => {
+        if (dataYear && isHistorical) {
+            setCurrentDate(`${dataYear} December (Historical)`);
+        } else if (dataYear) {
+            const date = new Date();
+            const options = { month: "long" };
+            const month = date.toLocaleDateString("en-US", options);
+            setCurrentDate(`${dataYear} ${month}`);
+        }
+    }, [dataYear, isHistorical]);
 
     // Fetch children data whenever the grade value is updated
     useEffect(() => {
@@ -465,7 +489,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week1}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week1")}
-                    disabled={currentWeek > 1} // Disable if before current week
+                    disabled={isHistorical || currentWeek > 1} // Disable for historical data or if before current week
                     sx={{
                         color: `${colors.grey[100]}`,
                         "&.Mui-checked": { color: `${colors.grey[100]}` },
@@ -482,7 +506,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week2}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week2")}
-                    disabled={currentWeek > 2} // Disable if before current week
+                    disabled={isHistorical || currentWeek > 2} // Disable for historical data or if before current week
                     sx={{
                         color: `${colors.grey[100]}`,
                         "&.Mui-checked": { color: `${colors.grey[100]}` },
@@ -499,7 +523,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week3}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week3")}
-                    disabled={currentWeek > 3} // Disable if before current week
+                    disabled={isHistorical || currentWeek > 3} // Disable for historical data or if before current week
                     sx={{
                         color: `${colors.grey[100]}`,
                         "&.Mui-checked": { color: `${colors.grey[100]}` },
@@ -516,7 +540,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week4}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week4")}
-                    disabled={currentWeek > 4} // Disable if before current week
+                    disabled={isHistorical || currentWeek > 4} // Disable for historical data or if before current week
                     sx={{
                         color: `${colors.grey[100]}`,
                         "&.Mui-checked": { color: `${colors.grey[100]}` },
@@ -533,11 +557,13 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week5}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week5")}
+                    disabled={isHistorical} // Disable for historical data
                     sx={{
                         color: `${colors.grey[100]}`, // Unchecked color
                         "&.Mui-checked": {
                             color: `${colors.grey[100]}`, // Checked color
                         },
+                        "&.Mui-disabled": { color: `${colors.grey[500]}` }, // Style for disabled state
                     }}
                 />
             ),
@@ -549,6 +575,7 @@ const GradePage = () => {
             renderCell: (params) => (
                 <Checkbox
                     checked={params.row.paid}
+                    disabled={isHistorical} // Disable for historical data
                     onChange={() => {
                         // Show confirmation dialog
                         const confirmAction = window.confirm(
@@ -564,6 +591,7 @@ const GradePage = () => {
                         "&.Mui-checked": {
                             color: params.row.notpaid ? "#E74C3C" : "#e3bc22", // Red if notpaid is true, yellow otherwise
                         },
+                        "&.Mui-disabled": { color: `${colors.grey[500]}` }, // Style for disabled state
                     }}
                 />
             ),
@@ -573,7 +601,9 @@ const GradePage = () => {
             headerName: "Action",
             flex: 0.5,
             renderCell: (params) => (
-                <IconButton sx={{ color: "#E74C3C" }}
+                <IconButton 
+                    sx={{ color: "#E74C3C" }}
+                    disabled={isHistorical} // Disable delete for historical data
                     onClick={() => handleDelete(params.row.child_id)}>
                     <DeleteOutlineIcon />
                 </IconButton>
