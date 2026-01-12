@@ -267,7 +267,7 @@ const History = () => {
 
         // Filter children based on search query
         const filtered = children.filter((child) =>
-            child.sno.toString().toLowerCase().includes(query) ||
+            child.child_id.toString().toLowerCase().includes(query) ||
             child.child_name.toLowerCase().includes(query) ||
             child.gWhatsapp.toLowerCase().includes(query)
         );
@@ -312,6 +312,14 @@ const History = () => {
                 return (
                     child.status || (weeksTrueCount >= 2 || child.paid)
                 );
+            })
+            // Sort so "Zynergy Admin" appears at the top for WhatsApp testing
+            .sort((a, b) => {
+                const aIsZynergy = a.child_name?.toLowerCase().includes('zynergy');
+                const bIsZynergy = b.child_name?.toLowerCase().includes('zynergy');
+                if (aIsZynergy && !bIsZynergy) return -1;
+                if (!aIsZynergy && bIsZynergy) return 1;
+                return 0;
             });
 
             setChildren(filteredData);
@@ -465,8 +473,8 @@ const History = () => {
             ),
         },
         {
-            field: "sno",
-            headerName: "No.",
+            field: "child_id",
+            headerName: "ID",
             flex: 0.5
         },
         {

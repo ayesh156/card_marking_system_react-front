@@ -36,10 +36,6 @@ import debounce from "lodash/debounce";
 const phoneRegExp = /^[0-9]{10}$/; // Adjusted for 10-digit phone numbers
 
 const customerSchema = yup.object().shape({
-    sno: yup
-        .string()
-        .required("Student number is required")
-        .max(20, "Student number must not exceed 20 characters"),
     name: yup
         .string()
         .required("Name is required")
@@ -96,9 +92,8 @@ const StudentPage = () => {
     const [isPageLoading, setIsPageLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation(); // Access the passed state
-    const nextStudentNo = location.state?.nextStudentNo; // Get from navigation state
     const [initialFormValues, setInitialFormValues] = useState({
-        sno: nextStudentNo || "",
+        id: null,
         name: "",
         dob: null,
         address1: "",
@@ -120,9 +115,6 @@ const StudentPage = () => {
     const tuitionId = location.state?.tuitionId; // Get the child_id from the state
 
     const status = location.state?.status;
-
-    // Add a state for suggested tuitionId
-    const [suggestedTuitionId, setSuggestedTuitionId] = useState("");
 
     // Determine if this is an update or a new customer
     const isUpdate = Boolean(childId);
@@ -223,7 +215,7 @@ const StudentPage = () => {
                 .get(`/student/${childId}`) // Replace with your backend endpoint                
                 .then(({ data }) => {
                     setInitialFormValues({
-                        sno: data.sno || "",
+                        id: data.id || null,
                         name: data.name || "",
                         dob: data.dob || null,
                         address1: data.address1 || "",
@@ -247,15 +239,6 @@ const StudentPage = () => {
         }
     }, [childId]);
 
-    useEffect(() => {
-        if (!isUpdate && nextStudentNo) {
-            setInitialFormValues((prev) => ({
-                ...prev,
-                sno: nextStudentNo,
-            }));
-        }
-    }, [nextStudentNo, isUpdate]);
-
     const resetFormState = (resetForm, setFieldValue) => {
         resetForm();
         setInitialFormValues((prev) => ({ ...prev, name: "" }));
@@ -273,16 +256,25 @@ const StudentPage = () => {
             g_mobile: values.gMobile || "",
             g_whatsapp: values.gWhatsapp || "",
             g_whatsapp2: values.gWhatsapp2 || "",
-            tuitionId: status === "all" ? suggestedTuitionId : tuitionId,
+            tuitionId: tuitionId,
         };
 
         try {
-            if (isUpdate) {
-                await axiosClient.put(`/student/${childId}`, payload).then(({ data }) => {
+            // Check if we're updating an existing student (either from URL or from autocomplete selection)
+            const studentId = isUpdate ? childId : values.id;
+            
+            if (studentId) {
+                // Update existing student
+                await axiosClient.put(`/student/${studentId}`, payload).then(({ data }) => {
                     ToastNotification(data.message, "success", themeMode);
                     console.log("Form values after update:", values); // Debug log
+                    if (!isUpdate) {
+                        // If this was an autocomplete selection, reset form after update
+                        resetFormState(resetForm, setFieldValue);
+                    }
                 });
             } else {
+                // Create new student
                 await axiosClient.post("/student", payload).then(({ data }) => {
                     ToastNotification(data.message, "success", themeMode);
                     resetFormState(resetForm, setFieldValue); // Call helper function
@@ -344,7 +336,7 @@ const StudentPage = () => {
                     if (buttonText === "Enable") {
                         // Handle enabling the student status
                         try {
-                            await axiosClient.put(`/student/status/${values.sno}`, {
+                            await axiosClient.put(`/student/status/${values.id}`, {
                                 tuitionId, // Pass the selectedClass
                             });
                             ToastNotification("Student status updated successfully!", "success", themeMode);
@@ -371,41 +363,6 @@ const StudentPage = () => {
                         }
                     }, [values.name]);
 
-                    // Suggest tuitionId as user types S.No.
-                    useEffect(() => {
-                        if (status === "all" && values.sno) {
-                            const snoNum = parseInt(values.sno, 10);
-                            let tuitionId = "";
-                            let exceeded = false;
-
-                            if (!isNaN(snoNum) && snoNum >= 0) {
-                                if (snoNum <= 99) tuitionId = 1;
-                                else if (snoNum <= 149) tuitionId = 20;
-                                else if (snoNum <= 199) tuitionId = 31;
-                                else if (snoNum <= 299) tuitionId = 21;
-                                else if (snoNum <= 399) tuitionId = 22;
-                                else if (snoNum <= 499) tuitionId = 23;
-                                else if (snoNum <= 599) tuitionId = 24;
-                                else if (snoNum <= 699) tuitionId = 25;
-                                else if (snoNum <= 799) tuitionId = 26;
-                                else if (snoNum <= 899) tuitionId = 27;
-                                else if (snoNum <= 999) tuitionId = 28;
-                                else if (snoNum <= 1099) tuitionId = 29;
-                                else if (snoNum <= 1199) tuitionId = 30;
-                                else exceeded = true;
-                            }
-
-                            if (exceeded) {
-                                setSuggestedTuitionId("");
-                                ToastNotification("S.No. range exceeded. Please enter a value between 0 and 1199.", "error", themeMode);
-                            } else {
-                                setSuggestedTuitionId(tuitionId);
-                            }
-                        } else {
-                            setSuggestedTuitionId("");
-                        }
-                    }, [values.sno, status]);
-
                     return (
                         <form onSubmit={handleSubmit}>
                             <Box
@@ -418,39 +375,6 @@ const StudentPage = () => {
                                     marginX: isNonMobile ? "15vw" : undefined,
                                 }}
                             >
-                                <TextField
-                                    fullWidth
-                                    variant="filled"
-                                    type="text"
-                                    label="Student No"
-                                    onBlur={handleBlur}
-                                    onChange={handleChange}
-                                    name="sno"
-                                    error={touched.sno && Boolean(errors.sno)}
-                                    helperText={touched.sno && errors.sno}
-                                    value={values.sno}
-                                    disabled={isUpdate}
-                                    sx={{
-                                        gridColumn: "span 4",
-                                        "& .MuiInputBase-root": {
-                                            backgroundColor: colors.primary[400],
-                                        },
-                                        "& .MuiInputBase-root.Mui-disabled": {
-                                            backgroundColor: colors.primary[400], // Change the background color when disabled
-                                            color: colors.grey[100], // Optional: Change the text color when disabled
-                                        },
-                                        "& .MuiInputBase-root.Mui-hovered": {
-                                            backgroundColor: colors.primary[400],
-                                        },
-                                        "& .MuiInputBase-root.Mui-focused": {
-                                            backgroundColor: colors.primary[400],
-                                        },
-                                        "& .MuiInputLabel-root.Mui-focused": {
-                                            color: colors.primary[100],
-                                        },
-                                    }}
-                                />
-
                                 {isUpdate ? (<TextField
                                     fullWidth
                                     variant="filled"
@@ -496,7 +420,7 @@ const StudentPage = () => {
                                             if (newValue) {
                                                 // If a suggestion is selected, update the necessary fields
                                                 setFieldValue("name", typeof newValue === "string" ? newValue : newValue.name);
-                                                setFieldValue("sno", newValue.sno || ""); // Update Student No
+                                                setFieldValue("id", newValue.id || null); // Update Student ID
                                                 setFieldValue("dob", newValue.dob || ""); // Update Date of Birth
                                                 setFieldValue("address1", newValue.address1 || ""); // Update Address Line 1
                                                 setFieldValue("address2", newValue.address2 || ""); // Update Address Line 2
@@ -511,8 +435,8 @@ const StudentPage = () => {
                                         renderOption={(props, option, { index }) => {
                                             const { key, ...otherProps } = props;
                                             return (
-                                                <li key={`${option.sno}-${index}`} {...otherProps}>
-                                                    {option.name} (S.No: {option.sno})
+                                                <li key={`${option.id}-${index}`} {...otherProps}>
+                                                    {option.name} (ID: {option.id})
                                                 </li>
                                             );
                                         }}

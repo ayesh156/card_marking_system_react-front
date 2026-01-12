@@ -283,7 +283,7 @@ const Sidebar = ({ userEmail }) => {
                                 {/* Grades (Sub-items) */}
                                 {expandedCategories[category.category_name] && (
                                     <Box pl={isCollapsed ? 0 : 1} >
-                                        {category.grades.map((grade, gradeIndex) => {
+                                        {(Array.isArray(category.grades) ? category.grades : Object.values(category.grades || {})).map((grade, gradeIndex) => {
                                             // Generate route name with the first letter of the category
                                             const categoryPrefix = category.category_name.charAt(0).toLowerCase(); // First letter of category
                                             const routeName = grade === "Nursery"

@@ -35,6 +35,7 @@ const GradePage = () => {
     const [userEmail, setUserEmail] = useState(Cookies.get("userEmail") || ""); // Selected class
     const [selectedChildren, setSelectedChildren] = useState([]); // IDs of selected children
     const [isHistorical, setIsHistorical] = useState(false); // Flag for historical (read-only) data
+    const [canBeMarked, setCanBeMarked] = useState(true); // Flag if grade can still be marked (for archived grades with deadline)
     const [dataYear, setDataYear] = useState(null); // Year of the data being displayed
 
 
@@ -105,6 +106,7 @@ const GradePage = () => {
 
         // Set historical data flags from response
         setIsHistorical(response.data.isHistorical || false);
+        setCanBeMarked(response.data.canBeMarked !== false); // Default to true if not specified
         setDataYear(response.data.dataYear || new Date().getFullYear());
 
         if (!response.data.students) {
@@ -119,10 +121,17 @@ const GradePage = () => {
             .filter((child) => child.status)
             .map((child) => ({
                 ...child,
-                sno: child.sno ?? '', // Default to empty string if null/undefined
                 child_name: child.child_name ?? '',
                 gWhatsapp: child.gWhatsapp || child.gWhatsapp2 || '', // Fallback to gWhatsapp2 or empty string
-            }));
+            }))
+            // Sort so "Zynergy Admin" appears at the top for WhatsApp testing
+            .sort((a, b) => {
+                const aIsZynergy = a.child_name?.toLowerCase().includes('zynergy');
+                const bIsZynergy = b.child_name?.toLowerCase().includes('zynergy');
+                if (aIsZynergy && !bIsZynergy) return -1;
+                if (!aIsZynergy && bIsZynergy) return 1;
+                return 0;
+            });
 
         setTuitionId(response.data.tuitionId);
         setChildren(activeChildren);
@@ -159,7 +168,7 @@ const GradePage = () => {
             const month = date.toLocaleDateString("en-US", options);
             setCurrentDate(`${dataYear} ${month}`);
         }
-    }, [dataYear, isHistorical]);
+    }, [dataYear, isHistorical, canBeMarked]);
 
     // Fetch children data whenever the grade value is updated
     useEffect(() => {
@@ -245,7 +254,7 @@ const GradePage = () => {
 
             // Reapply the search filter to update `filteredChildren`
             const filtered = updatedChildren.filter((child) =>
-                child.sno.toString().toLowerCase().includes(searchQuery) ||
+                child.child_id.toString().toLowerCase().includes(searchQuery) ||
                 child.child_name.toLowerCase().includes(searchQuery) ||
                 child.gWhatsapp.toLowerCase().includes(searchQuery)
             );
@@ -267,7 +276,7 @@ const GradePage = () => {
 
     // Filter children based on search query
     const filtered = children.filter((child) =>
-        (child.sno?.toString().toLowerCase().includes(query) || '') ||
+        (child.child_id?.toString().toLowerCase().includes(query) || '') ||
         (child.child_name?.toLowerCase().includes(query) || '') ||
         (child.gWhatsapp?.toLowerCase().includes(query) || '')
     );
@@ -398,13 +407,6 @@ const GradePage = () => {
         }
     };
 
-    const getNextStudentNo = () => {
-        if (!filteredChildren.length) return "1";
-        // Find the max sno (as number), add 1
-        const maxSno = Math.max(...filteredChildren.map(child => parseInt(child.sno, 10) || 0));
-        return (maxSno + 1).toString();
-    };
-
     // Define columns for DataGrid
     const columns = [
         {
@@ -434,11 +436,6 @@ const GradePage = () => {
             ),
         },
         {
-            field: "sno",
-            headerName: "No.",
-            flex: 0.5
-        },
-        {
             field: "child_name",
             headerName: "Student",
             flex: 1.2,
@@ -461,6 +458,33 @@ const GradePage = () => {
                     {params.value}
                 </Button>
             )
+        },
+        {
+            field: "created_at",
+            headerName: "Created",
+            flex: 0.8,
+            renderCell: (params) => {
+                if (!params.value) return '';
+                const date = new Date(params.value);
+                return (
+                    <Typography
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            paddingTop: "4px",
+                            height: "100%",
+                            color: colors.grey[100],
+                            fontSize: "0.85rem"
+                        }}
+                    >
+                        {date.toLocaleDateString('en-GB', { 
+                            day: '2-digit', 
+                            month: 'short', 
+                            year: 'numeric' 
+                        })}
+                    </Typography>
+                );
+            },
         },
         {
             field: "gWhatsapp",
@@ -489,7 +513,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week1}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week1")}
-                    disabled={isHistorical || currentWeek > 1} // Disable for historical data or if before current week
+                    disabled={(isHistorical && !canBeMarked) || currentWeek > 1} // Disable for historical data (unless canBeMarked) or if before current week
                     sx={{
                         color: `${colors.grey[100]}`,
                         "&.Mui-checked": { color: `${colors.grey[100]}` },
@@ -506,7 +530,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week2}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week2")}
-                    disabled={isHistorical || currentWeek > 2} // Disable for historical data or if before current week
+                    disabled={(isHistorical && !canBeMarked) || currentWeek > 2} // Disable for historical data (unless canBeMarked) or if before current week
                     sx={{
                         color: `${colors.grey[100]}`,
                         "&.Mui-checked": { color: `${colors.grey[100]}` },
@@ -523,7 +547,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week3}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week3")}
-                    disabled={isHistorical || currentWeek > 3} // Disable for historical data or if before current week
+                    disabled={(isHistorical && !canBeMarked) || currentWeek > 3} // Disable for historical data (unless canBeMarked) or if before current week
                     sx={{
                         color: `${colors.grey[100]}`,
                         "&.Mui-checked": { color: `${colors.grey[100]}` },
@@ -540,7 +564,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week4}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week4")}
-                    disabled={isHistorical || currentWeek > 4} // Disable for historical data or if before current week
+                    disabled={(isHistorical && !canBeMarked) || currentWeek > 4} // Disable for historical data (unless canBeMarked) or if before current week
                     sx={{
                         color: `${colors.grey[100]}`,
                         "&.Mui-checked": { color: `${colors.grey[100]}` },
@@ -557,7 +581,7 @@ const GradePage = () => {
                 <Checkbox
                     checked={params.row.week5}
                     onChange={() => handleWeekCheckboxChange(params.row.child_id, "week5")}
-                    disabled={isHistorical} // Disable for historical data
+                    disabled={isHistorical && !canBeMarked} // Disable for historical data (unless canBeMarked)
                     sx={{
                         color: `${colors.grey[100]}`, // Unchecked color
                         "&.Mui-checked": {
@@ -575,7 +599,7 @@ const GradePage = () => {
             renderCell: (params) => (
                 <Checkbox
                     checked={params.row.paid}
-                    disabled={isHistorical} // Disable for historical data
+                    disabled={isHistorical && !canBeMarked} // Disable for historical data (unless canBeMarked)
                     onChange={() => {
                         // Show confirmation dialog
                         const confirmAction = window.confirm(
@@ -603,7 +627,7 @@ const GradePage = () => {
             renderCell: (params) => (
                 <IconButton 
                     sx={{ color: "#E74C3C" }}
-                    disabled={isHistorical} // Disable delete for historical data
+                    disabled={isHistorical && !canBeMarked} // Disable delete for historical data (unless canBeMarked)
                     onClick={() => handleDelete(params.row.child_id)}>
                     <DeleteOutlineIcon />
                 </IconButton>
@@ -632,7 +656,7 @@ const GradePage = () => {
                 />
                 <Link
                     to="student"
-                    state={{ tuitionId, nextStudentNo: getNextStudentNo() }} // Pass nextStudentNo in state
+                    state={{ tuitionId }} // Pass tuitionId in state
                     style={{ marginLeft: "auto" }}
                 >
                     <Button
@@ -764,7 +788,7 @@ const GradePage = () => {
                     loading={loading}
                     sortModel={[
                         {
-                            field: "sno", // The field to sort by
+                            field: "child_id", // The field to sort by
                             sort: "asc", // Sort in ascending order
                         },
                     ]}
