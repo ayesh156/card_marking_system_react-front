@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
 import { DataGrid, GridToolbar } from "@mui/x-data-grid";
-import { Checkbox, useTheme, Box, Button, IconButton, InputBase, MenuItem, Typography, FormControl, Select, InputLabel, useMediaQuery, TextField } from "@mui/material";
+import { Checkbox, useTheme, Box, Button, IconButton, InputBase, MenuItem, Typography, FormControl, Select, InputLabel, useMediaQuery } from "@mui/material";
 import { tokens } from "../theme";
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { ToastContainer } from "react-toastify";
 import axiosClient from "../../axios-client.js";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header.jsx";
 import SearchIcon from "@mui/icons-material/Search";
-import SendIcon from "@mui/icons-material/Send";
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import ToastNotification from "../components/ToastNotification.jsx";
 import { data } from "../data/mockData.js";
@@ -90,9 +89,6 @@ const History = () => {
     const [totalPaidStudents, setTotalPaidStudents] = useState(0);
     const [hasFetched, setHasFetched] = useState(false); // Add this state
     const [paidCountForTuition, setPaidCountForTuition] = useState(0);
-    const [selectedChildren, setSelectedChildren] = useState([]); // IDs of selected children
-    const [message, setMessage] = useState(""); // Message input
-    const [sendBtnLoading, setSendBtnLoading] = useState(false);
 
     // Function to determine which grades to show based on selectedClass
     const fetchGrades = async () => {
@@ -102,8 +98,7 @@ const History = () => {
                 selectedClass, // Send the selected class ID
             });
 
-            const gradesData = response.data.data || []; // Use the 'data' key from the backend response
-            // console.log("Grades data:", gradesData); // Log the grades data for debugging
+            const gradesData = (response.data.data || []).filter((g) => !g.grade.toLowerCase().includes('spoken'));
 
             // Update the grades dropdown options
             setGrades(gradesData);
@@ -447,32 +442,6 @@ const History = () => {
     // Define columns for DataGrid
     const columns = [
         {
-            field: "select",
-            headerName: "Select",
-            flex: 0.6,
-            renderHeader: () => (
-                <Checkbox
-                    checked={selectedChildren.length === filteredChildren.length && filteredChildren.length > 0}
-                    indeterminate={selectedChildren.length > 0 && selectedChildren.length < filteredChildren.length}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                    sx={{
-                        color: `${colors.grey[100]}`,
-                        "&.Mui-checked": { color: `${colors.grey[100]}` },
-                    }}
-                />
-            ),
-            renderCell: (params) => (
-                <Checkbox
-                    checked={selectedChildren.includes(params.row.child_id)}
-                    onChange={() => handleRowSelection(params.row.child_id)}
-                    sx={{
-                        color: `${colors.grey[100]}`,
-                        "&.Mui-checked": { color: `${colors.grey[100]}` },
-                    }}
-                />
-            ),
-        },
-        {
             field: "child_id",
             headerName: "ID",
             flex: 0.5
@@ -523,76 +492,75 @@ const History = () => {
         },
         {
             field: "week1",
-            headerName: "Week 1",
+            headerName: tableDayHeaders[0] || "Week 1",
             flex: 0.7,
             renderCell: (params) => (
                 <Checkbox
                     checked={params.row.week1}
+                    onChange={() => handleWeekCheckboxChange(params.row.child_id, "week1")}
                     sx={{
                         color: `${colors.grey[100]}`,
-                        "&.Mui-checked": { color: `${colors.grey[100]}` },
-                        "&.Mui-disabled": { color: `${colors.grey[500]}` }, // Style for disabled state
+                        "&.Mui-checked": { color: colors.greenAccent[400] },
                     }}
                 />
             ),
         },
         {
             field: "week2",
-            headerName: "Week 2",
+            headerName: tableDayHeaders[1] || "Week 2",
             flex: 0.7,
             renderCell: (params) => (
                 <Checkbox
                     checked={params.row.week2}
+                    onChange={() => handleWeekCheckboxChange(params.row.child_id, "week2")}
                     sx={{
                         color: `${colors.grey[100]}`,
-                        "&.Mui-checked": { color: `${colors.grey[100]}` },
-                        "&.Mui-disabled": { color: `${colors.grey[500]}` },
+                        "&.Mui-checked": { color: colors.greenAccent[400] },
                     }}
                 />
             ),
         },
         {
             field: "week3",
-            headerName: "Week 3",
+            headerName: tableDayHeaders[2] || "Week 3",
             flex: 0.7,
             renderCell: (params) => (
                 <Checkbox
                     checked={params.row.week3}
+                    onChange={() => handleWeekCheckboxChange(params.row.child_id, "week3")}
                     sx={{
                         color: `${colors.grey[100]}`,
-                        "&.Mui-checked": { color: `${colors.grey[100]}` },
-                        "&.Mui-disabled": { color: `${colors.grey[500]}` },
+                        "&.Mui-checked": { color: colors.greenAccent[400] },
                     }}
                 />
             ),
         },
         {
             field: "week4",
-            headerName: "Week 4",
+            headerName: tableDayHeaders[3] || "Week 4",
             flex: 0.7,
             renderCell: (params) => (
                 <Checkbox
                     checked={params.row.week4}
+                    onChange={() => handleWeekCheckboxChange(params.row.child_id, "week4")}
                     sx={{
                         color: `${colors.grey[100]}`,
-                        "&.Mui-checked": { color: `${colors.grey[100]}` },
-                        "&.Mui-disabled": { color: `${colors.grey[500]}` },
+                        "&.Mui-checked": { color: colors.greenAccent[400] },
                     }}
                 />
             ),
         },
         {
             field: "week5",
-            headerName: "Week 5",
+            headerName: tableDayHeaders[4] || "Week 5",
             flex: 0.7,
             renderCell: (params) => (
                 <Checkbox
                     checked={params.row.week5}
+                    onChange={() => handleWeekCheckboxChange(params.row.child_id, "week5")}
                     sx={{
-                        color: `${colors.grey[100]}`, // Unchecked color
-                        "&.Mui-checked": {
-                            color: `${colors.grey[100]}`, // Checked color
-                        },
+                        color: `${colors.grey[100]}`,
+                        "&.Mui-checked": { color: colors.greenAccent[400] },
                     }}
                 />
             ),
@@ -653,55 +621,51 @@ const History = () => {
         }
     };
 
-    // Handle checkbox selection for rows
-    const handleRowSelection = (childId) => {
-        setSelectedChildren((prevSelected) => {
-            if (prevSelected.includes(childId)) {
-                // If already selected, remove it
-                return prevSelected.filter((id) => id !== childId);
-            } else {
-                // Otherwise, add it
-                return [...prevSelected, childId];
-            }
-        });
-    };
+    // Handle week checkbox change for history (mark grades per month)
+    const handleWeekCheckboxChange = async (childId, week) => {
+        const currentValue = children.find((child) => child.child_id === childId)?.[week];
+        const newValue = !currentValue;
 
-    // Handle "Select All" checkbox
-    const handleSelectAll = (isChecked) => {
-        if (isChecked) {
-            // Select all filtered rows
-            const filteredChildIds = filteredChildren.map((child) => child.child_id);
-            setSelectedChildren(filteredChildIds);
-        } else {
-            // Deselect all
-            setSelectedChildren([]);
-        }
-    };
+        // Optimistic UI update
+        const updateList = (list) =>
+            list.map((child) =>
+                child.child_id === childId ? { ...child, [week]: newValue } : child
+            );
+        setChildren(updateList);
+        setFilteredChildren(updateList);
 
-    // Handle sending messages
-    const handleSendAll = async () => {
-        if (message.trim() === "") {
-            ToastNotification("Message is empty. Please enter a message.", "warning", themeMode);
-            return;
-        }
-        if (!selectedGrade) {
-            ToastNotification("Tuition ID is missing. Please try again.", "error", themeMode);
-            return;
-        }
-        setSendBtnLoading(true);
         try {
-            await axiosClient.post("/send-message-to-tuitions", {
-                message,
+            await axiosClient.post("/update-week-status-history", {
+                child_id: childId,
                 tuition_id: selectedGrade,
-                child_ids: selectedChildren,
+                week,
+                value: newValue,
+                month,
+                year,
             });
-            ToastNotification("Messages sent successfully!", "success", themeMode);
+
+            const selectedMonth = months.find((m) => m.value == parseInt(month));
+            const monthName = selectedMonth ? selectedMonth.name : "Unknown";
+            
+            if (newValue) {
+                toast.success(`${week.replace("week", "Week ")} marked for ${monthName} ${year}!`);
+            } else {
+                toast.warning(`${week.replace("week", "Week ")} unmarked for ${monthName} ${year}!`);
+            }
         } catch (error) {
-            ToastNotification(`Error sending messages: ${error.response?.data?.message || error.message}`, "error", themeMode);
-        } finally {
-            setSendBtnLoading(false);
-            setMessage("");
-            setSelectedChildren([]);
+            // Revert on error
+            setChildren((prev) =>
+                prev.map((child) =>
+                    child.child_id === childId ? { ...child, [week]: currentValue } : child
+                )
+            );
+            setFilteredChildren((prev) =>
+                prev.map((child) =>
+                    child.child_id === childId ? { ...child, [week]: currentValue } : child
+                )
+            );
+            toast.error("Failed to update week status.");
+            console.error("Error updating week status:", error);
         }
     };
 
@@ -1054,97 +1018,7 @@ const History = () => {
                 </Box>
             )}
 
-            {/* Message input and send button */}
-            <Box
-                sx={{
-                    display: "flex",
-                    flexDirection: { xs: "column", sm: "row" },
-                    gap: "20px",
-                    mt: 5,
-                    width: "100%",
-                }}
-            >
 
-                <TextField
-                    label="Enter your message"
-                    multiline
-                    rows={1}
-                    fullWidth
-                    color="secondary"
-                    value={message} // Bind the TextField value to the state
-                    onChange={(e) => setMessage(e.target.value)} // Update the state on change
-                    sx={{
-                        width: "100%",
-                        backgroundColor: colors.primary[400],
-                    }}
-                />
-                <Box
-                    sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        flexDirection: { xs: "column", sm: "row" }, // Stack on small screens, inline on larger screens
-                        gap: { xs: 2, sm: 3 }, // Adjust gap for small and large screens
-                        width: { xs: "100%", sm: "auto" }, // Full width on small screens
-                    }}
-                >
-                    <Button
-                        endIcon={<RefreshOutlinedIcon />}
-                        variant="contained"
-                        type="button"
-                        onClick={() => setMessage("")} // Clear the TextField value
-                        sx={{
-                            gridColumn: "span 4",
-                            width: "120px",
-                            textTransform: "capitalize",
-                            color: colors.grey[100],
-                            fontSize: "17px",
-                            fontWeight: "500",
-                            paddingY: "10px",
-                            backgroundColor: colors.redAccent[600],
-                            "&:hover": {
-                                backgroundColor: colors.redAccent[500],
-                            },
-                            "@media (max-width: 767px)": {
-                                width: "100%",
-                                fontSize: "14px",
-                                paddingX: "20px",
-                                height: "40px",
-                            },
-                        }}
-                    >
-                        Clear
-                    </Button>
-                    <Button
-                        loading={sendBtnLoading}
-                        loadingPosition="end"
-                        endIcon={<SendIcon />}
-                        variant="contained"
-                        type="button"
-                        onClick={handleSendAll}
-                        sx={{
-                            gridColumn: "span 4",
-                            width: "150px",
-                            textTransform: "capitalize",
-                            color: colors.grey[100],
-                            fontSize: "17px",
-                            fontWeight: "500",
-                            paddingY: "10px",
-                            backgroundColor: colors.blueAccent[700],
-                            "&:hover": {
-                                backgroundColor: colors.blueAccent[600],
-                            },
-                            "@media (max-width: 767px)": {
-                                width: "100%",
-                                fontSize: "14px",
-                                paddingX: "20px",
-                                height: "40px",
-                            },
-                        }}
-                    >
-                        Send
-                    </Button>
-                </Box>
-            </Box>
         </Box>
     );
 };

@@ -257,7 +257,7 @@ const Sidebar = ({ userEmail }) => {
                         />
 
                         {/* Dynamically Render Categories and Grades */}
-                        {categoriesWithGrades.map((category, index) => (
+                        {categoriesWithGrades.filter((category) => category.category_name.toLowerCase() !== 'spoken').map((category, index) => (
                             <Box key={index}>
                                 {/* Category Name */}
                                 <MenuItem
