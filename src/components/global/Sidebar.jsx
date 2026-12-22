@@ -131,7 +131,8 @@ const Sidebar = ({ userEmail }) => {
 
     const handleLogout = () => {
         localStorage.removeItem("ACCESS_TOKEN"); // Remove the token
-        Cookies.remove("user_email"); // Remove the email cookie
+        Cookies.remove("userEmail"); // Remove the email cookie
+        Cookies.remove("user_email"); // Remove legacy email cookie if present
         Cookies.remove("classSelected"); // Remove class selection cookie
         Cookies.remove("selectedClass"); // Remove selected class cookie
         navigate("/"); // Navigate to the login page

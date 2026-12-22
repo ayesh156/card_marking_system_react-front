@@ -1,13 +1,13 @@
 import axios from "axios";
-import Cookies from "js-cookie"; // Import js-cookie for handling cookies
+import Cookies from "js-cookie";
 
 const axiosClient = axios.create({
   baseURL: `${import.meta.env.VITE_API_BASE_URL}/api`
 });
 
-// Add a request interceptor to include the JWT token from cookies
+// Add a request interceptor to include the JWT token from localStorage
 axiosClient.interceptors.request.use((config) => {
-  const token = Cookies.get('ACCESS_TOKEN'); // Retrieve the token from cookies
+  const token = localStorage.getItem('ACCESS_TOKEN');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -20,14 +20,23 @@ axiosClient.interceptors.request.use((config) => {
 axiosClient.interceptors.response.use((response) => {
   return response;
 }, (error) => {
-  const { response } = error;
+  const { response, config } = error;
 
   if (response) {
     if (response.status === 401) {
-      // Unauthorized: Clear the token and redirect to login
-      Cookies.remove('ACCESS_TOKEN');
-      Cookies.remove('userEmail'); // Remove the email cookie
-      // window.location.href = '/'; // Uncomment this line to redirect
+      const isLoginRequest = config?.url?.includes('/login');
+      if (!isLoginRequest) {
+        // Unauthorized: Clear auth state and redirect to login
+        localStorage.removeItem('ACCESS_TOKEN');
+        Cookies.remove('userEmail');
+        Cookies.remove('classSelected');
+        Cookies.remove('selectedClass');
+        if (window.location.pathname !== '/') {
+          window.location.href = '/';
+        } else {
+          window.location.reload();
+        }
+      }
     } else if (response.status === 404) {
       console.error("Resource not found");
     }

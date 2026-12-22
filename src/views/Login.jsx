@@ -45,16 +45,15 @@ const SignIn = ({ onLogin }) => {
     });
 
 
-    // Load user data from localStorage on component mount
+    // Load remembered email from cookies on component mount
     useEffect(() => {
         const savedEmail = Cookies.get("rememberedEmail");
-        const savedPassword = Cookies.get("rememberedPassword");
-        if (savedEmail && savedPassword) {
+        if (savedEmail) {
             setInitialValuesSignIn({
                 email: savedEmail,
-                password: savedPassword,
+                password: "",
             });
-            setRememberMe(true); // Set the checkbox to checked      
+            setRememberMe(true);
         }
     }, []);
 
@@ -64,14 +63,11 @@ const SignIn = ({ onLogin }) => {
 
     const handleFormSubmitSignIn = async (values) => {
         if (rememberMe) {
-            // Save email and password to localStorage
             Cookies.set("rememberedEmail", values.email, { expires: 30 });
-            Cookies.set("rememberedPassword", values.password, { expires: 30 });
         } else {
-            // Clear email and password from localStorage
             Cookies.remove("rememberedEmail");
-            Cookies.remove("rememberedPassword");
         }
+        Cookies.remove("rememberedPassword");
 
         // Simulate login
         setIsLoading(true);
